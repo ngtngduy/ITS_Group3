@@ -48,6 +48,7 @@ class AlertRecord:
     severity: str
     status: str
     description: str
+    lane: Optional[str] = None
 
 
 class Visualizer:
@@ -63,6 +64,7 @@ class Visualizer:
     CSV_FIELDS = [
         "sim_time_s",
         "wall_time",
+        "lane",
         "station_upstream",
         "station_downstream",
         "position_start_m",
@@ -137,6 +139,7 @@ class Visualizer:
         occrdf: float = 0.0,
         severity: str = "CRITICAL",
         is_confirmed: bool = True,
+        lane: Optional[str] = None,
     ) -> None:
         """Print a prominently styled alert block to the terminal console."""
         now_str = datetime.now().strftime("%H:%M:%S")
@@ -144,15 +147,17 @@ class Visualizer:
 
         header_bg = Style.BG_RED if severity == "CRITICAL" else Style.BG_YELLOW
         status_text = "CONFIRMED (Persistence Test: PASS)" if is_confirmed else "SUSPECTED (Verifying...)"
-        veh_info = f"{Style.BOLD}{vehicle_id}{Style.RESET}" if vehicle_id else "Dang xac dinh qua cam bien"
+        veh_info = vehicle_id if vehicle_id else "Xac dinh qua cam bien"
+        lane_info = f" ({lane})" if lane else ""
+        loc_plain = f"Giua tram {station_upstream} va {station_downstream}{lane_info} (km {pos_start/1000:.2f} -> {pos_end/1000:.2f})"
 
         print("\n" + f"{header_bg}{Style.WHITE}{Style.BOLD} [CANH BAO AID] PHAT HIEN SU CO GIAO THONG / UN TAC {Style.RESET}")
         print(f"{Style.RED}┌─────────────────────────────────────────────────────────────────────────────┐{Style.RESET}")
-        print(f"{Style.RED}│{Style.RESET} {Style.BOLD}Thoi gian mo phong:{Style.RESET} {Style.CYAN}{sim_time:8.1f}s{Style.RESET}  |  {Style.BOLD}Gio he thong:{Style.RESET} {now_str}            {Style.RED}│{Style.RESET}")
-        print(f"{Style.RED}│{Style.RESET} {Style.BOLD}Vi tri anh huong  :{Style.RESET} Giua tram {Style.YELLOW}{station_upstream}{Style.RESET} va {Style.YELLOW}{station_downstream}{Style.RESET} (km {pos_start/1000:.2f} -> {pos_end/1000:.2f})      {Style.RED}│{Style.RESET}")
-        print(f"{Style.RED}│{Style.RESET} {Style.BOLD}Phuong tien su co :{Style.RESET} {veh_info:<40} {Style.RED}│{Style.RESET}")
-        print(f"{Style.RED}│{Style.RESET} {Style.BOLD}Chi so thuat toan :{Style.RESET} DOCC = {Style.RED}{docc:5.2f}%{Style.RESET}  |  OCCRDF = {Style.RED}{occrdf:5.2f}{Style.RESET}               {Style.RED}│{Style.RESET}")
-        print(f"{Style.RED}│{Style.RESET} {Style.BOLD}Trang thai xac nhan:{Style.RESET} {Style.GREEN if is_confirmed else Style.YELLOW}{status_text:<42}{Style.RESET} {Style.RED}│{Style.RESET}")
+        print(f"{Style.RED}│{Style.RESET} {Style.BOLD}Thoi gian mo phong:{Style.RESET} {Style.CYAN}{sim_time:8.1f}s{Style.RESET}  |  {Style.BOLD}Gio he thong:{Style.RESET} {now_str}                    {Style.RED}│{Style.RESET}")
+        print(f"{Style.RED}│{Style.RESET} {Style.BOLD}Vi tri anh huong  :{Style.RESET} {Style.YELLOW}{loc_plain:<54}{Style.RESET}  {Style.RED}│{Style.RESET}")
+        print(f"{Style.RED}│{Style.RESET} {Style.BOLD}Phuong tien su co :{Style.RESET} {Style.BOLD}{veh_info:<54}{Style.RESET}  {Style.RED}│{Style.RESET}")
+        print(f"{Style.RED}│{Style.RESET} {Style.BOLD}Chi so thuat toan :{Style.RESET} DOCC = {Style.RED}{docc:6.2f}%{Style.RESET}  |  OCCRDF = {Style.RED}{occrdf:5.2f}{Style.RESET}                       {Style.RED}│{Style.RESET}")
+        print(f"{Style.RED}│{Style.RESET} {Style.BOLD}Trang thai xac nhan:{Style.RESET} {Style.GREEN if is_confirmed else Style.YELLOW}{status_text:<54}{Style.RESET}  {Style.RED}│{Style.RESET}")
         print(f"{Style.RED}└─────────────────────────────────────────────────────────────────────────────┘{Style.RESET}\n")
 
         # Record in history
@@ -168,7 +173,8 @@ class Visualizer:
             occrdf=occrdf,
             severity=severity,
             status="CONFIRMED" if is_confirmed else "SUSPECTED",
-            description=f"Su co chenh lech OCC giua {station_upstream} va {station_downstream}",
+            description=f"Su co chenh lech OCC giua {station_upstream} va {station_downstream}{lane_info}",
+            lane=lane,
         )
         self.alerts_history.append(record)
 
@@ -182,6 +188,7 @@ class Visualizer:
                 writer.writerow({
                     "sim_time_s": rec.sim_time,
                     "wall_time": rec.wall_time,
+                    "lane": rec.lane or "",
                     "station_upstream": rec.station_upstream,
                     "station_downstream": rec.station_downstream,
                     "position_start_m": rec.position_start_m,
